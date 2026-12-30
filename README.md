@@ -25,7 +25,16 @@ Official-parity Antigravity plugin for running an autonomous agent swarm coordin
 
 ## Installation
 
-### Option A — Installer Script (Recommended for Windows / WSL / Dual Setup)
+### Option A — Release `.zip` Drag-and-Drop (Easiest, No Git / CLI Required)
+
+1. Download **`open-swarm-v1.5.5.zip`** from **[GitHub Releases](https://github.com/zws13579/open-swarm/releases/latest)** and extract it to get the **`open-swarm`** folder.
+2. Drag and drop the **`open-swarm`** folder directly into your Antigravity plugins directory:
+   - **Windows**: `%USERPROFILE%\.gemini\config\plugins\` *(paste into the File Explorer address bar)*
+   - **macOS / Linux / WSL**: `~/.gemini/config/plugins/`
+   - *(Project-only scope)*: `<your-workspace>/.agents/plugins/`
+   - *(Or via Antigravity CLI)*: `agy plugin install open-swarm-v1.5.5.zip`
+
+### Option B — Installer Script (Recommended for Windows + WSL Dual Setup)
 
 ```bash
 git clone https://github.com/zws13579/open-swarm.git
@@ -44,7 +53,7 @@ node scripts/install.mjs --target both
 node scripts/install.mjs --target local
 ```
 
-### Option B — Direct Clone into Antigravity Plugins Directory
+### Option C — Direct `git clone` into Antigravity Plugins Directory
 
 ```bash
 # macOS / Linux / WSL
@@ -56,7 +65,7 @@ git clone https://github.com/zws13579/open-swarm.git ~/.gemini/config/plugins/op
 git clone https://github.com/zws13579/open-swarm.git "$env:USERPROFILE\.gemini\config\plugins\open-swarm"
 ```
 
-Then open [Open Swarm](customization://open-swarm) in Antigravity **Customizations -> Plugins** to enable it, and run `/open-swarm <task>` in chat.
+Then open [Open Swarm](customization://open-swarm) in Antigravity **Customizations -> Plugins** to enable it (refresh or restart the desktop app if the new folder has not appeared yet), and run `/open-swarm <task>` in chat.
 
 ## Configuration (`~/.gemini/config/open-swarm/settings.json`)
 
