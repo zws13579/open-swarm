@@ -85,7 +85,7 @@ jobs:
           rm -rf "${RUNNER_TEMP}/pkg" "${VERIFY_DIR}" "${ZIP_PATH}" "${SHA_PATH}"
           mkdir -p "${STAGE_DIR}" "${VERIFY_DIR}"
 
-          for item in LICENSE README.md SECURITY.md plugin.json mcp_config.json assets skills server sidecars scripts; do
+          for item in LICENSE README.md README.zh-CN.md SECURITY.md plugin.json mcp_config.json assets skills server sidecars scripts; do
             if [ -e "$item" ]; then
               cp -R "$item" "${STAGE_DIR}/"
             fi

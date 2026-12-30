@@ -1,5 +1,7 @@
 # Open Swarm
 
+English | [简体中文](README.zh-CN.md)
+
 Official-parity Antigravity plugin for running an autonomous agent swarm coordinated by **your active Antigravity model**, with **hot-swappable OpenAI-compatible worker models** (DeepSeek, Kimi, Qwen, Ollama, OpenRouter, Magpie, vLLM, etc.), full **Windows + WSL / Linux / macOS** support, and a **live Sidecar Board UI**.
 
 ## Requirements
