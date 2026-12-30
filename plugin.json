@@ -1,7 +1,7 @@
 {
   "name": "open-swarm",
   "displayName": "Open Swarm",
-  "description": "Official-parity agent swarm orchestrated by your active coordinator model, with hot-swappable OpenAI-compatible worker models (Magpie, DeepSeek, Kimi, Qwen, Ollama) and a live Swarm board sidecar.",
+  "description": "Official-parity agent swarm orchestrated by your active coordinator model, with hot-swappable OpenAI-compatible worker models (live-tested on local Magpie gateway) and a live Swarm board sidecar.",
   "version": "1.5.5",
   "author": {
     "name": "zws13579",

@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文
 
-与官方蜂群体验对齐的 Antigravity 插件：由你**当前对话中激活的任意主模型**担任协调者（Coordinator），调度**可热切换的 OpenAI 兼容外部 Worker 模型**（DeepSeek、Kimi、Qwen、Ollama、OpenRouter、Magpie、vLLM 等），原生支持 **Windows + WSL / Linux / macOS**，并提供**实时 Sidecar 面板 UI**。
+与官方蜂群体验对齐的 Antigravity 插件：由你**当前对话中激活的任意主模型**担任协调者（Coordinator），调度**可热切换的 OpenAI 兼容外部 Worker 模型**（目前仅实测本地 **Magpie** 网关，其他兼容接口未经过实网验证），支持 **Windows + WSL / Linux**（CI 已覆盖 Windows 与 Ubuntu；macOS 暂未实测），并提供**实时 Sidecar 面板 UI**。
 
 ## 环境要求
 

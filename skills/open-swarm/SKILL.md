@@ -4,7 +4,7 @@ description: >-
   Run an Open Swarm: multiple autonomous workers collaborating through a shared
   message board while your active conversation model serves as coordinator.
   Workers can run on any configured or discovered OpenAI-compatible model
-  (Magpie, DeepSeek, Kimi, Qwen, Ollama, etc.) and can be hot-switched mid-flight.
+  (live-tested on local Magpie gateway) and can be hot-switched mid-flight.
 disable-model-invocation: true
 metadata:
   icon: hub
