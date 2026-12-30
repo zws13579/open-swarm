@@ -14,7 +14,8 @@ Official-parity Antigravity plugin for running an autonomous agent swarm coordin
 
 - **Coordinator Model Agnostic**: Works with whatever model is active in your Antigravity conversation (Gemini, Claude, Orchestrator, etc.).
 - **Hot-Swappable External Worker Models**:
-  - Works with any OpenAI-compatible `/v1/models` + `/v1/chat/completions` endpoint (`none`, `api_key`, or `env` auth). Ships with a local gateway preset (`http://127.0.0.1:3425/v1`, `auto/deepseek-v4.1-flash`) that you can edit or replace directly from the Sidecar **Providers** UI or `~/.gemini/config/open-swarm/settings.json`.
+  - Designed for any OpenAI-compatible `/v1/models` + `/v1/chat/completions` endpoint (`none`, `api_key`, or `env` auth). Ships with a local Magpie gateway preset (`http://127.0.0.1:3425/v1`, `auto/deepseek-v4.1-flash`) that you can edit or replace directly from the Sidecar **Providers** UI or `~/.gemini/config/open-swarm/settings.json`.
+  - **Testing note**: Live end-to-end testing has **only** been performed against a local **Magpie** gateway (`http://127.0.0.1:3425/v1`). Other OpenAI-compatible providers/gateways (Ollama, OpenRouter, DeepSeek, Kimi, Qwen, vLLM, etc.) are supported at the protocol level and covered by mock tests, but have **not** been live-verified yet. Issues and PRs for compatibility quirks are welcome.
   - Dynamic `/v1/models` gateway discovery from configured providers.
   - Switch a running or waiting worker's model mid-flight via `open_swarm{action:"model", name, model}` (with optional `interrupt: true`) or from the Sidecar UI — preserving conversation history, compacting context if needed, stripping cross-provider `reasoning_content`, and keeping idle `waiting` workers asleep.
   - Switch the global default worker model anytime (`name:"default"` or header dropdown).
@@ -71,7 +72,9 @@ Then open [Open Swarm](customization://open-swarm) in Antigravity **Customizatio
 
 ## Configuration (`~/.gemini/config/open-swarm/settings.json`)
 
-You can add, test, and switch OpenAI-compatible providers directly in the Sidecar **Providers** modal, or edit `~/.gemini/config/open-swarm/settings.json` (hot-reloads automatically on save without restarting Antigravity):
+You can add, test, and switch OpenAI-compatible providers directly in the Sidecar **Providers** modal, or edit `~/.gemini/config/open-swarm/settings.json` (hot-reloads automatically on save without restarting Antigravity).
+
+> **Compatibility notice**: Only a local **Magpie** gateway (`http://127.0.0.1:3425/v1`) has been live-tested end-to-end. The Ollama / OpenRouter snippet below is an illustrative OpenAI-compatible config example and has **not** been verified against live services.
 
 ```json
 {

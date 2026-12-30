@@ -14,7 +14,8 @@
 
 - **主模型无关（Coordinator Agnostic）**：支持 Antigravity 当前对话中选中的任意主模型（Gemini、Claude、Orchestrator 等）。
 - **可热切换的外部 Worker 模型**：
-  - 兼容任意 OpenAI 协议 `/v1/models` + `/v1/chat/completions` 接口（支持 `none`、`api_key`、`env` 三种鉴权）。内置本地网关预设（`http://127.0.0.1:3425/v1`、`auto/deepseek-v4.1-flash`），可在 Sidecar **Providers** 弹窗或 `~/.gemini/config/open-swarm/settings.json` 中直接编辑替换。
+  - 面向任意 OpenAI 协议 `/v1/models` + `/v1/chat/completions` 接口（支持 `none`、`api_key`、`env` 三种鉴权）。内置本地 Magpie 网关预设（`http://127.0.0.1:3425/v1`、`auto/deepseek-v4.1-flash`），可在 Sidecar **Providers** 弹窗或 `~/.gemini/config/open-swarm/settings.json` 中直接编辑替换。
+  - **实测范围说明**：目前真实端到端联调**仅测试过本地 Magpie 网关**（`http://127.0.0.1:3425/v1`）。其他 OpenAI 兼容服务/网关（Ollama、OpenRouter、DeepSeek、Kimi、Qwen、vLLM 等）仅按协议适配并通过 mock 测试，**尚未经过真实接口验证**；如遇兼容性差异欢迎提 Issue / PR。
   - 自动通过 `/v1/models` 动态发现各网关可用模型。
   - 运行中可通过 `open_swarm{action:"model", name, model}`（支持 `interrupt: true`）或 Sidecar 界面随时热切单个 Worker 模型——保留对话上下文、必要时自动压缩、剥离跨 provider 的 `reasoning_content`，且不会无故唤醒空闲 `waiting` Worker。
   - 随时切换全局默认 Worker 模型（`name:"default"` 或顶部下拉菜单）。
@@ -71,7 +72,9 @@ git clone https://github.com/zws13579/open-swarm.git "$env:USERPROFILE\.gemini\c
 
 ## 配置（`~/.gemini/config/open-swarm/settings.json`）
 
-可在 Sidecar 的 **Providers** 弹窗中可视化添加、测试和切换 OpenAI 兼容网关，也可直接编辑 `~/.gemini/config/open-swarm/settings.json`（保存后自动热重载，无需重启 Antigravity）：
+可在 Sidecar 的 **Providers** 弹窗中可视化添加、测试和切换 OpenAI 兼容网关，也可直接编辑 `~/.gemini/config/open-swarm/settings.json`（保存后自动热重载，无需重启 Antigravity）。
+
+> **兼容性说明**：当前**仅实际验证过本地 Magpie 网关**（`http://127.0.0.1:3425/v1`）。以下 Ollama / OpenRouter 片段仅作 OpenAI 兼容配置格式示例，**未经真实服务实测**。
 
 ```json
 {
