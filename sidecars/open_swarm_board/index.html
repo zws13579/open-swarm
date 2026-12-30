@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Open Swarm</title>
+  <script src="/preload.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <svg class="svg-sprite" aria-hidden="true">
+    <defs>
+      <symbol id="osw-ic-caret" viewBox="0 0 12 12">
+        <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </symbol>
+      <symbol id="osw-ic-search" viewBox="0 0 16 16">
+        <circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.4" fill="none"/>
+        <path d="M10.7 10.7L14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+      </symbol>
+      <symbol id="osw-ic-gateway" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="6" rx="2" stroke="currentColor" stroke-width="1.6" fill="none"/>
+        <rect x="3" y="14" width="18" height="6" rx="2" stroke="currentColor" stroke-width="1.6" fill="none"/>
+        <circle cx="7" cy="7" r="1" fill="currentColor"/>
+        <circle cx="7" cy="17" r="1" fill="currentColor"/>
+        <path d="M12 10V14" stroke="currentColor" stroke-width="1.6" fill="none"/>
+      </symbol>
+      <symbol id="osw-ic-trash" viewBox="0 0 16 16">
+        <path d="M2.5 4h11M6 4V2.8a.8.8 0 0 1 .8-.8h2.4a.8.8 0 0 1 .8.8V4M4 4l.6 9a1 1 0 0 0 1 .9h4.8a1 1 0 0 0 1-.9L12 4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </symbol>
+    </defs>
+  </svg>
+  <div id="app" class="app">
+    <header class="header">
+      <div class="header-row">
+        <div class="header-left">
+          <button id="btn-swarms-home" type="button" class="icon-btn" title="全部蜂群" aria-label="全部蜂群" data-i18n-title="nav.allSwarms" data-i18n-aria="nav.allSwarms">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="2" y="2" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/>
+              <rect x="9" y="2" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/>
+              <rect x="2" y="9" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/>
+              <rect x="9" y="9" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/>
+            </svg>
+          </button>
+
+          <div class="swarm-switcher-wrap">
+            <button id="btn-swarm-switcher" type="button" class="switcher-btn" aria-haspopup="menu" aria-expanded="false" title="切换蜂群会话" data-i18n-title="nav.switchSwarm">
+              <h1 id="swarm-title" class="swarm-title">Open Swarm</h1>
+              <svg class="picker-caret" width="12" height="12" aria-hidden="true"><use href="#osw-ic-caret"/></svg>
+            </button>
+            <div id="swarm-switcher-popover" class="picker-popover switcher-popover hidden" role="menu">
+              <div class="picker-search-wrap">
+                <input id="switcher-search" type="search" class="input" placeholder="筛选蜂群会话…" autocomplete="off" data-i18n-placeholder="switcher.search">
+              </div>
+              <div id="switcher-list" class="picker-list"></div>
+              <div class="switcher-footer">
+                <button id="switcher-new-btn" type="button" class="btn-ghost xs" data-i18n="hub.newSwarm">+ 新建蜂群</button>
+              </div>
+            </div>
+          </div>
+
+          <span id="stall-pill" class="stall-pill hidden" title="" data-i18n="status.stalled">已停滞</span>
+        </div>
+
+        <div class="model-controls">
+          <span id="live-pill" class="live-pill" title="实时连接" data-i18n-title="status.liveTitle">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span id="live-label">Live</span>
+          </span>
+
+          <div class="model-picker-wrap">
+            <button id="model-picker-btn" type="button" class="picker-btn" aria-haspopup="listbox" aria-expanded="false" title="切换默认模型" data-i18n-title="header.pickModel">
+              <span id="model-picker-label">加载中…</span>
+              <svg class="picker-caret" width="12" height="12" aria-hidden="true"><use href="#osw-ic-caret"/></svg>
+            </button>
+            <div id="model-picker-popover" class="picker-popover hidden" role="listbox">
+              <div class="picker-search-wrap">
+                <input id="model-picker-search" type="search" class="input" placeholder="搜索当前提供商模型…" autocomplete="off" data-i18n-placeholder="picker.search">
+              </div>
+              <div id="model-picker-list" class="picker-list"></div>
+            </div>
+          </div>
+
+          <button id="btn-add-worker" type="button" class="btn-ghost sm" title="新建蜂群或添加成员" data-i18n-title="header.addMemberTitle" data-i18n="header.addMember">+ 成员</button>
+
+          <button id="btn-models" type="button" class="btn-ghost sm" title="提供商与模型" aria-label="提供商与模型" data-i18n-title="settings.title" data-i18n-aria="settings.title">
+            <svg width="13" height="13" aria-hidden="true"><use href="#osw-ic-gateway"/></svg>
+            <span data-i18n="header.providersBtn">提供商</span>
+          </button>
+
+          <button id="btn-theme" type="button" class="icon-btn" title="切换浅色/深色模式" aria-label="切换浅色/深色模式" aria-pressed="false" data-i18n-title="header.themeToggle" data-i18n-aria="header.themeToggle">
+            <svg class="icon-sun" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="8" cy="8" r="3.1" stroke="currentColor" stroke-width="1.35"/>
+              <path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.15 1.15M11.45 11.45L12.6 12.6M12.6 3.4l-1.15 1.15M4.55 11.45L3.4 12.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+            </svg>
+            <svg class="icon-moon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M13.5 9.8A5.7 5.7 0 1 1 6.2 2.5a4.6 4.6 0 0 0 7.3 7.3Z" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+
+          <button id="btn-lang" type="button" class="btn-ghost xs lang-btn" title="切换语言 / Switch language" aria-label="切换语言">EN</button>
+        </div>
+      </div>
+
+      <div id="swarm-meta" class="meta-line">连接中…</div>
+
+      <nav class="tabs" role="tablist" aria-label="Open Swarm 视图" data-i18n-aria="nav.views">
+        <button type="button" role="tab" class="tab" data-tab="overview" aria-selected="false" data-i18n="tab.overview">总览</button>
+        <button type="button" role="tab" class="tab active" data-tab="feed" aria-selected="true"><span data-i18n="tab.board">看板</span> <span id="count-feed" class="badge">0</span></button>
+        <button type="button" role="tab" class="tab" data-tab="members" aria-selected="false"><span data-i18n="tab.members">成员</span> <span id="count-members" class="badge">0</span></button>
+        <button type="button" role="tab" class="tab" data-tab="graph" aria-selected="false" data-i18n="tab.graph">关系图</button>
+        <button type="button" role="tab" class="tab" data-tab="raw" aria-selected="false" data-i18n="tab.raw">原始数据</button>
+      </nav>
+    </header>
+
+    <main class="main">
+      <div id="api-error-banner" class="error-banner api-error-banner hidden" role="alert"></div>
+
+      <!-- Swarms Hub / Empty State -->
+      <section id="empty-state" class="empty-state hidden">
+        <div class="hub-container">
+          <div class="hub-hero">
+            <div id="hub-emblem" class="hub-emblem" aria-hidden="true"></div>
+            <h2 id="hub-heading" data-i18n="hub.title">Open Swarm 蜂群中心</h2>
+            <p id="hub-desc" data-i18n="hub.subtitle">选择已有蜂群会话继续查看，或新建一个并行协作蜂群。</p>
+            <div class="hub-actions">
+              <button id="btn-empty-new-swarm" type="button" class="btn-primary sm" data-i18n="hub.newSwarm">+ 新建蜂群</button>
+              <button id="btn-hub-return" type="button" class="btn-ghost sm hidden" data-i18n="hub.returnCurrent">返回当前会话</button>
+            </div>
+          </div>
+
+          <div id="recent-swarms" class="recent-swarms hidden">
+            <div class="recent-head">
+              <h3 data-i18n="hub.recentTitle">历史蜂群会话</h3>
+              <span id="recent-count" class="muted-label"></span>
+            </div>
+            <div id="recent-list" class="recent-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Overview -->
+      <section id="tab-overview" class="tab-panel hidden" role="tabpanel">
+        <div class="overview-scroll">
+          <div id="ov-attention" class="ov-attention hidden"></div>
+          <div id="ov-goal" class="card ov-goal hidden"></div>
+          <div id="ov-tasks" class="card ov-tasks hidden"></div>
+          <div id="ov-threads-wrap" class="ov-section hidden">
+            <h3 class="ov-section-title" data-i18n="ov.threads">工作线</h3>
+            <div id="ov-threads" class="ov-threads"></div>
+          </div>
+          <div id="ov-team-wrap" class="ov-section">
+            <h3 class="ov-section-title" data-i18n="ov.team">团队成员</h3>
+            <div id="ov-members-summary" class="ov-team"></div>
+          </div>
+          <details id="ov-cost-details" class="card ov-cost-details hidden">
+            <summary id="ov-cost-summary" class="ov-cost-summary"></summary>
+            <div id="ov-cost" class="ov-cost"></div>
+          </details>
+        </div>
+      </section>
+
+      <!-- Board -->
+      <section id="tab-feed" class="tab-panel active" role="tabpanel">
+        <div class="toolbar">
+          <div class="search-row">
+            <div class="search-input-wrap">
+              <svg class="search-icon" width="13" height="13" aria-hidden="true"><use href="#osw-ic-search"/></svg>
+              <input id="f-search" type="search" class="input search-input" placeholder="搜索消息（#序号、@成员、正文）…" autocomplete="off" data-i18n-placeholder="board.search">
+            </div>
+            <button id="btn-new-channel" type="button" class="btn-ghost sm" title="创建频道" data-i18n-title="board.newChannelTitle" data-i18n="board.newChannel">+ 频道</button>
+            <button id="f-toggle" type="button" class="icon-btn" title="筛选" aria-label="筛选" data-i18n-title="board.filters" data-i18n-aria="board.filters">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M2 4h12M4.5 8h7M7 12h2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+          <form id="channel-create-form" class="channel-create-bar hidden">
+            <input id="ch-create-name" type="text" class="input" placeholder="频道名（如 parser）" autocomplete="off" data-i18n-placeholder="board.chNamePlaceholder">
+            <input id="ch-create-topic" type="text" class="input" placeholder="主题（可选）" autocomplete="off" data-i18n-placeholder="board.chTopicPlaceholder">
+            <button type="submit" class="btn-primary xs" data-i18n="common.create">创建</button>
+            <button id="ch-create-cancel" type="button" class="btn-ghost xs" data-i18n="common.cancel">取消</button>
+          </form>
+          <div id="channel-tabs" class="channel-tabs hidden"></div>
+          <div id="filters-panel" class="filters-panel hidden">
+            <select id="f-agent" class="select-sm"><option value="">来自所有人</option></select>
+            <select id="f-mention" class="select-sm"><option value="">发送给所有人</option></select>
+            <label class="check-label"><input id="f-follow" type="checkbox" checked> <span data-i18n="board.follow">自动滚动</span></label>
+          </div>
+        </div>
+        <div id="feed" class="feed"></div>
+        <form id="post-form" class="composer">
+          <input id="post-input" type="text" class="input" placeholder="发送消息到看板（如 @parser 检查测试，或 @all …）" autocomplete="off" data-i18n-placeholder="board.compose">
+          <button type="submit" class="btn-primary sm" data-i18n="common.send">发送</button>
+        </form>
+      </section>
+
+      <!-- Members -->
+      <section id="tab-members" class="tab-panel hidden" role="tabpanel">
+        <div class="members-toolbar">
+          <div class="search-input-wrap members-search-wrap">
+            <svg class="search-icon" width="13" height="13" aria-hidden="true"><use href="#osw-ic-search"/></svg>
+            <input id="m-search" type="search" class="input search-input" placeholder="搜索成员…" autocomplete="off" data-i18n-placeholder="members.search">
+          </div>
+          <label class="check-label shrink-0">
+            <input id="show-killed" type="checkbox">
+            <span data-i18n="members.showKilled">显示已停用</span> (<span id="killed-count">0</span>)
+          </label>
+        </div>
+        <div id="members-list" class="members-list"></div>
+      </section>
+
+      <!-- Graph -->
+      <section id="tab-graph" class="tab-panel hidden" role="tabpanel">
+        <div class="replay-bar">
+          <button id="replay-start" type="button" class="btn-ghost xs icon-xs" title="回到开头" data-i18n-title="graph.replayStart">|◀</button>
+          <button id="replay-prev" type="button" class="btn-ghost xs icon-xs" title="上一条" data-i18n-title="graph.replayPrev">◀</button>
+          <button id="replay-play" type="button" class="btn-ghost xs icon-xs" title="播放/暂停" data-i18n-title="graph.replayPlay">▶</button>
+          <button id="replay-next" type="button" class="btn-ghost xs icon-xs" title="下一条" data-i18n-title="graph.replayNext">▶|</button>
+          <input id="replay-slider" type="range" min="0" max="0" value="0" class="slider" aria-label="回放进度" data-i18n-aria="graph.replaySlider">
+          <button id="replay-live" type="button" class="btn-live-chip active">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span data-i18n="graph.live">实时</span>
+          </button>
+        </div>
+        <div class="graph-toolbar">
+          <span id="replay-label" class="muted-label mono graph-stats"></span>
+          <div class="graph-toolbar-right">
+            <div class="segmented" role="group" aria-label="视图模式" data-i18n-aria="graph.modeLabel">
+              <button type="button" class="seg-btn active" data-gview="hive" data-i18n="graph.hive">蜂巢</button>
+              <button type="button" class="seg-btn" data-gview="mentions" data-i18n="graph.mentions">协作关系</button>
+            </div>
+            <label class="switch-inline" title="隐藏不活跃成员" data-i18n-title="graph.hideInactive">
+              <input id="g-hide-inactive" type="checkbox">
+              <span class="mini-switch"></span>
+              <span data-i18n="graph.hideInactive">隐藏非活跃</span>
+            </label>
+            <label class="switch-inline" title="展开 @all 广播连线" data-i18n-title="graph.expandAll">
+              <input id="g-expand-all" type="checkbox">
+              <span class="mini-switch"></span>
+              <span data-i18n="graph.expandAll">展开 @all</span>
+            </label>
+            <select id="replay-speed" class="select-xs" title="回放速度" data-i18n-title="graph.speed">
+              <option value="1400">0.5×</option>
+              <option value="700" selected>1×</option>
+              <option value="300">2×</option>
+              <option value="140">4×</option>
+            </select>
+          </div>
+        </div>
+        <div id="graph-stage" class="graph-stage">
+          <svg id="graph-svg" class="graph-svg" viewBox="0 0 640 360"></svg>
+          <div id="graph-hidden-pill" class="graph-hidden-pill hidden" role="status">
+            <span id="graph-hidden-text"></span>
+            <button id="graph-show-all-btn" type="button" class="graph-hidden-action" data-i18n="graph.showAllNodes">显示全部</button>
+          </div>
+          <div class="graph-zoom-dock" role="group" aria-label="画布缩放控制" data-i18n-aria="graph.zoomControls">
+            <button id="graph-zoom-out" type="button" class="zoom-dock-btn" title="缩小" aria-label="缩小" data-i18n-title="graph.zoomOut" data-i18n-aria="graph.zoomOut">−</button>
+            <span id="graph-zoom-pct" class="zoom-dock-pct mono">100%</span>
+            <button id="graph-zoom-in" type="button" class="zoom-dock-btn" title="放大" aria-label="放大" data-i18n-title="graph.zoomIn" data-i18n-aria="graph.zoomIn">+</button>
+            <span class="zoom-dock-sep" aria-hidden="true"></span>
+            <button id="graph-zoom-reset" type="button" class="zoom-dock-btn" title="自适应居中" aria-label="自适应居中" data-i18n-title="graph.resetZoom" data-i18n-aria="graph.resetZoom">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M2.5 6V3.5A1 1 0 0 1 3.5 2.5H6M10 2.5h2.5a1 1 0 0 1 1 1V6M13.5 10v2.5a1 1 0 0 1-1 1H10M6 13.5H3.5a1 1 0 0 1-1-1V10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div id="graph-legend" class="graph-legend"></div>
+        <div id="replay-caption" class="replay-caption hidden"></div>
+      </section>
+
+      <!-- Raw -->
+      <section id="tab-raw" class="tab-panel hidden" role="tabpanel">
+        <div class="raw-toolbar">
+          <div class="segmented">
+            <button type="button" class="raw-btn active" data-raw="members">members.json</button>
+            <button type="button" class="raw-btn" data-raw="board">board.jsonl</button>
+            <button type="button" class="raw-btn" data-raw="plan">plan.json</button>
+            <button type="button" class="raw-btn" data-raw="settings" data-i18n="raw.settings">设置（脱敏）</button>
+          </div>
+          <button id="raw-copy" type="button" class="btn-ghost sm" data-i18n="common.copy">复制</button>
+        </div>
+        <pre id="raw-pre" class="raw-pre"></pre>
+      </section>
+    </main>
+  </div>
+
+  <!-- 1v1 Worker Inspector Drawer -->
+  <aside id="inspector-drawer" class="drawer hidden" aria-label="成员详情" data-i18n-aria="inspector.aria">
+    <div class="drawer-head">
+      <div class="drawer-head-left">
+        <div id="ins-avatar"></div>
+        <div class="drawer-title-wrap">
+          <strong id="ins-title">成员</strong>
+          <span id="ins-sub" class="muted-label mono"></span>
+        </div>
+      </div>
+      <button id="ins-close" type="button" class="icon-close" aria-label="关闭" data-i18n-aria="common.close">✕</button>
+    </div>
+    <div id="ins-meta" class="drawer-meta hidden"></div>
+    <div id="ins-body" class="drawer-body"></div>
+    <form id="ins-form" class="composer">
+      <input id="ins-input" type="text" class="input" placeholder="直接 @ 此成员发消息…" autocomplete="off" data-i18n-placeholder="inspector.compose">
+      <button type="submit" class="btn-primary sm" data-i18n="common.send">发送</button>
+    </form>
+  </aside>
+
+  <!-- Settings Modal: 模型 & 提供商与网关 -->
+  <div id="models-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-card modal-settings">
+      <div class="modal-head">
+        <div class="modal-head-left">
+          <h2 id="settings-modal-title" data-i18n="settings.title">提供商与模型</h2>
+          <div class="modal-tabs" role="tablist" aria-label="设置分类" data-i18n-aria="settings.categories">
+            <button type="button" role="tab" class="modal-tab active" data-settings-tab="models" aria-selected="true" data-i18n="settings.tabModels">模型</button>
+            <button type="button" role="tab" class="modal-tab" data-settings-tab="providers" aria-selected="false" data-i18n="settings.tabProviders">提供商与网关</button>
+          </div>
+        </div>
+        <button id="models-close" type="button" class="icon-close" aria-label="关闭" data-i18n-aria="common.close">✕</button>
+      </div>
+
+      <!-- Tab 1: 模型 -->
+      <div id="settings-panel-models" class="modal-body settings-panel">
+        <div class="info-bar-card">
+          <div class="info-bar-main">
+            <div class="info-bar-title">
+              <strong id="models-active-provider-name">—</strong>
+              <span id="models-count-badge" class="badge-pill">0</span>
+            </div>
+            <div id="models-active-provider-url" class="info-bar-sub mono"></div>
+          </div>
+          <div class="info-bar-actions">
+            <label class="effort-control" for="reasoning-effort-select">
+              <span class="muted-label" data-i18n="settings.effort">推理强度</span>
+              <select id="reasoning-effort-select" class="select-sm">
+                <option value="auto" data-i18n="effort.auto">自动</option>
+                <option value="off" data-i18n="effort.off">关闭</option>
+                <option value="low" data-i18n="effort.low">低</option>
+                <option value="medium" data-i18n="effort.medium">中</option>
+                <option value="high" data-i18n="effort.high">高</option>
+                <option value="max" data-i18n="effort.max">极高</option>
+              </select>
+            </label>
+            <button id="btn-discover" type="button" class="btn-ghost sm">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M13.5 8A5.5 5.5 0 1 1 11.9 4.1M13.5 2.5V5.5H10.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span data-i18n="common.refresh">刷新</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="models-error-banner" class="error-banner hidden"></div>
+
+        <div class="models-filter-row">
+          <input id="models-search" type="search" class="input" placeholder="搜索模型名称或 ID…" autocomplete="off" data-i18n-placeholder="settings.searchModels">
+        </div>
+
+        <div id="models-catalog" class="models-catalog"></div>
+      </div>
+
+      <!-- Tab 2: 提供商与网关 -->
+      <div id="settings-panel-providers" class="modal-body settings-panel hidden">
+        <div class="providers-header-row">
+          <div>
+            <h3 class="section-title" data-i18n="settings.providersHeading">模型提供商与网关</h3>
+            <p class="section-subtitle" data-i18n="settings.providersSub">连接到兼容 OpenAI 的模型端点，模型列表直接从端点实时拉取</p>
+          </div>
+          <button id="btn-add-provider" type="button" class="btn-primary pill" data-i18n="common.add">添加</button>
+        </div>
+        <div id="providers-list" class="providers-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Provider Row Context Menu -->
+  <div id="provider-context-menu" class="context-menu hidden" role="menu">
+    <button type="button" class="context-item" data-ctx-action="setActive" data-i18n="provider.setActive">设为当前</button>
+    <button type="button" class="context-item" data-ctx-action="edit" data-i18n="common.edit">编辑</button>
+    <button type="button" class="context-item" data-ctx-action="test" data-i18n="provider.test">测试连接</button>
+    <div class="context-divider"></div>
+    <button type="button" class="context-item danger" data-ctx-action="delete" data-i18n="common.delete">删除</button>
+  </div>
+
+  <!-- Secondary Modal: 添加/编辑网关或自定义提供商 -->
+  <div id="provider-editor-modal" class="modal modal-top hidden" role="dialog" aria-modal="true" aria-labelledby="pe-title">
+    <div class="modal-card modal-editor">
+      <button id="pe-close" type="button" class="icon-close editor-close" aria-label="关闭" data-i18n-aria="common.close">✕</button>
+      <div class="editor-header">
+        <div class="editor-icon-box" aria-hidden="true">
+          <svg width="22" height="22"><use href="#osw-ic-gateway"/></svg>
+        </div>
+        <h2 id="pe-title" class="editor-title" data-i18n="pe.addTitle">添加网关或自定义提供商</h2>
+        <p class="editor-subtitle" data-i18n="pe.subtitle">兼容 OpenAI 的模型端点</p>
+      </div>
+
+      <form id="provider-editor-form" class="editor-form" novalidate>
+        <div class="field-group">
+          <label class="field-label" for="pe-name" data-i18n="pe.name">名称</label>
+          <input id="pe-name" type="text" class="input input-lg" placeholder="例如 Magpie" required autocomplete="off" data-i18n-placeholder="pe.namePlaceholder">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="pe-baseurl" data-i18n="pe.baseUrl">基础 URL</label>
+          <input id="pe-baseurl" type="url" class="input input-lg" placeholder="https://gateway.example.com/v1" required autocomplete="off">
+        </div>
+
+        <div class="group-card">
+          <div class="group-card-row">
+            <div class="group-card-info">
+              <div class="group-card-title" data-i18n="pe.auth">身份验证</div>
+              <div class="group-card-sub" data-i18n="pe.authSub">选择向此网关发送请求时使用的身份验证方式</div>
+            </div>
+            <select id="pe-auth-type" class="select-sm select-auth">
+              <option value="none" data-i18n="pe.authNone">无</option>
+              <option value="api_key" data-i18n="pe.authKey">API 密钥</option>
+              <option value="env" data-i18n="pe.authEnv">环境变量</option>
+            </select>
+          </div>
+          <div id="pe-auth-body" class="group-card-body hidden">
+            <div class="card-divider"></div>
+            <div id="pe-env-wrap" class="field-group hidden">
+              <label class="field-label" for="pe-env-var" data-i18n="pe.envVar">API 密钥环境变量</label>
+              <input id="pe-env-var" type="text" class="input input-lg mono" placeholder="OPENAI_API_KEY" autocomplete="off">
+            </div>
+            <div id="pe-apikey-wrap" class="field-group hidden">
+              <label class="field-label" for="pe-api-key" data-i18n="pe.apiKey">API 密钥</label>
+              <div class="password-wrap">
+                <input id="pe-api-key" type="password" class="input input-lg mono" placeholder="sk-..." autocomplete="off">
+                <button id="pe-toggle-key" type="button" class="password-toggle" aria-label="显示或隐藏密钥" title="显示或隐藏密钥" data-i18n-aria="pe.toggleKey" data-i18n-title="pe.toggleKey">
+                  <svg id="pe-eye-icon" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                    <path d="M2 12C4.5 7.5 8 5.5 12 5.5C16 5.5 19.5 7.5 22 12C19.5 16.5 16 18.5 12 18.5C8 18.5 4.5 16.5 2 12Z" stroke="currentColor" stroke-width="1.6"/>
+                    <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <label class="group-card switch-card" for="pe-set-active">
+          <span class="group-card-title" data-i18n="pe.setActive">设为当前服务提供商</span>
+          <span class="switch">
+            <input id="pe-set-active" type="checkbox" checked>
+            <span class="switch-track"></span>
+          </span>
+        </label>
+
+        <div id="pe-error" class="error-banner hidden"></div>
+
+        <div class="editor-footer">
+          <button id="pe-cancel" type="button" class="btn-ghost" data-i18n="common.cancel">取消</button>
+          <button id="pe-save" type="submit" class="btn-primary" data-i18n="common.save">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: 新建 Swarm / 添加 Worker -->
+  <div id="add-worker-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="aw-title">
+    <div class="modal-card modal-editor">
+      <button id="aw-close" type="button" class="icon-close editor-close" aria-label="关闭" data-i18n-aria="common.close">✕</button>
+      <h2 id="aw-title" class="editor-title aw-title" data-i18n="aw.addTitle">添加成员</h2>
+      <form id="add-worker-form" class="editor-form" novalidate>
+        <div id="aw-swarm-fields" class="hidden">
+          <div class="field-group">
+            <label class="field-label" for="aw-swarm-title" data-i18n="aw.swarmTitle">蜂群标题</label>
+            <input id="aw-swarm-title" type="text" class="input" placeholder="例如 Parser 重构" autocomplete="off" data-i18n-placeholder="aw.swarmTitlePlaceholder">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="aw-workspace-root" data-i18n="aw.wsRoot">工作区路径（可选）</label>
+            <input id="aw-workspace-root" type="text" class="input mono" placeholder="默认当前目录" autocomplete="off" data-i18n-placeholder="aw.wsRootPlaceholder">
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="aw-name" data-i18n="aw.name">成员名称</label>
+          <input id="aw-name" type="text" class="input mono" placeholder="例如 parser 或 verifier" required autocomplete="off" data-i18n-placeholder="aw.namePlaceholder">
+        </div>
+        <div class="field-row-2">
+          <div class="field-group">
+            <label class="field-label" for="aw-role" data-i18n="aw.role">角色</label>
+            <select id="aw-role" class="select-sm w-full">
+              <option value="worker" data-i18n="role.worker">执行成员</option>
+              <option value="verifier" data-i18n="role.verifier">验收成员</option>
+              <option value="reviewer" data-i18n="role.reviewer">审查成员</option>
+              <option value="researcher" data-i18n="role.researcher">调研成员</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="aw-workspace" data-i18n="aw.workspace">工作区隔离</label>
+            <select id="aw-workspace" class="select-sm w-full">
+              <option value="inherit" data-i18n="ws.inherit">共享目录</option>
+              <option value="share" data-i18n="ws.share">隔离工作树 (worktree)</option>
+              <option value="branch" data-i18n="ws.branch">独立克隆 (clone)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="aw-channels" data-i18n="aw.channels">频道（逗号分隔，可选）</label>
+          <input id="aw-channels" type="text" class="input mono" placeholder="main" autocomplete="off">
+        </div>
+        <div class="field-group">
+          <label class="check-label"><input id="aw-readonly" type="checkbox"> <span data-i18n="aw.readonly">只读模式（禁用写文件与任意命令）</span></label>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="aw-brief" data-i18n="aw.brief">任务简报</label>
+          <textarea id="aw-brief" class="input" rows="4" placeholder="自包含的任务说明、文件范围与完成标准…" data-i18n-placeholder="aw.briefPlaceholder"></textarea>
+        </div>
+        <div id="aw-error" class="error-banner hidden"></div>
+        <div class="editor-footer">
+          <button id="aw-cancel" type="button" class="btn-ghost" data-i18n="common.cancel">取消</button>
+          <button id="aw-submit" type="submit" class="btn-primary" data-i18n="common.create">创建</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Worker Diff 预览 -->
+  <div id="diff-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="diff-title">
+    <div class="modal-card modal-settings">
+      <div class="modal-head">
+        <div class="diff-head-wrap">
+          <h2 id="diff-title" data-i18n="diff.title">工作区变更</h2>
+          <div id="diff-sub" class="muted-label mono"></div>
+        </div>
+        <button id="diff-close" type="button" class="icon-close" aria-label="关闭" data-i18n-aria="common.close">✕</button>
+      </div>
+      <div id="diff-body" class="modal-body">
+        <div id="diff-commits" class="muted-label"></div>
+        <pre id="diff-stat" class="raw-pre diff-stat-pre"></pre>
+        <pre id="diff-patch" class="raw-pre diff-patch-pre"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: 删除蜂群会话确认 -->
+  <div id="delete-swarm-modal" class="modal modal-top hidden" role="dialog" aria-modal="true" aria-labelledby="del-swarm-title">
+    <div class="modal-card modal-editor modal-danger">
+      <button id="del-swarm-close" type="button" class="icon-close editor-close" aria-label="关闭" data-i18n-aria="common.close">✕</button>
+      <div class="editor-header">
+        <div class="editor-icon-box danger" aria-hidden="true">
+          <svg width="20" height="20"><use href="#osw-ic-trash"/></svg>
+        </div>
+        <h2 id="del-swarm-title" class="editor-title" data-i18n="del.title">删除蜂群会话</h2>
+        <p id="del-swarm-target" class="editor-subtitle"></p>
+      </div>
+      <div class="del-body">
+        <p class="del-desc" data-i18n="del.desc">确认后将永久删除以下本地会话文件：</p>
+        <ul id="del-swarm-paths" class="del-paths mono"></ul>
+        <p class="del-safe-note" data-i18n="del.safeNote">不会影响你的代码仓库文件或 settings.json 模型配置。</p>
+        <div id="del-swarm-active-warn" class="att-item hidden">
+          <div data-i18n="del.activeWarn">检测到该会话仍标记为「进行中」。如果原会话已退出或卡死，可勾选下方强制清理。</div>
+          <label class="check-label del-force-label">
+            <input id="del-swarm-force" type="checkbox">
+            <span data-i18n="del.forceCheck">强制删除（同时关闭关联内存会话）</span>
+          </label>
+        </div>
+        <div id="del-swarm-error" class="error-banner hidden"></div>
+      </div>
+      <div class="editor-footer">
+        <button id="del-swarm-cancel" type="button" class="btn-ghost" data-i18n="common.cancel">取消</button>
+        <button id="del-swarm-confirm" type="button" class="btn-danger" data-i18n="del.confirm">永久删除</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/graph.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

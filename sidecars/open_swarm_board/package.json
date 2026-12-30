@@ -1,0 +1,6 @@
+{
+  "name": "open_swarm_board",
+  "version": "1.5.5",
+  "type": "module",
+  "description": "Official-parity Open Swarm board, roster, graph, replay, live model switcher, and 1v1 worker inspector."
+}

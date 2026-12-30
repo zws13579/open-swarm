@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "open-swarm-mcp": {
+      "command": "agy-node",
+      "args": [
+        "server/index.mjs"
+      ]
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "open-swarm",
+  "displayName": "Open Swarm",
+  "description": "Official-parity agent swarm orchestrated by your active coordinator model, with hot-swappable OpenAI-compatible worker models (Magpie, DeepSeek, Kimi, Qwen, Ollama) and a live Swarm board sidecar.",
+  "version": "1.5.5",
+  "author": {
+    "name": "zws13579",
+    "url": "https://github.com/zws13579"
+  },
+  "homepage": "https://github.com/zws13579/open-swarm#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zws13579/open-swarm.git"
+  },
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "/open-swarm Split this task into parallel workers with a verifier and report back",
+    "/open-swarm List available swarm models, switch default to auto/deepseek-v4.1-flash, and run a 2-worker build",
+    "/open-swarm Audit this repository using two parallel reviewers on different modules and synthesize findings"
+  ]
+}
