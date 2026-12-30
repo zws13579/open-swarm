@@ -1,0 +1,151 @@
+name: Release Plugin Package
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing v* tag to build/update Release assets for (e.g. v1.5.5)'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Build & Publish Plugin Zip
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Resolve release tag
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag '$TAG' must match semver vX.Y.Z"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.meta.outputs.tag }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Verify 3-manifest version parity & syntax
+        env:
+          EXPECTED_VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const expected = process.env.EXPECTED_VERSION;
+            const pVer = JSON.parse(fs.readFileSync("plugin.json", "utf8")).version;
+            const sVer = JSON.parse(fs.readFileSync("sidecars/open_swarm_board/package.json", "utf8")).version;
+            const idx = fs.readFileSync("server/index.mjs", "utf8");
+            const m = idx.match(/serverInfo:\s*\{\s*name:\s*\x27open-swarm-mcp\x27,\s*version:\s*\x27([^\x27]+)\x27\s*\}/);
+            const iVer = m ? m[1] : "";
+            if (pVer !== expected || sVer !== expected || iVer !== expected) {
+              console.error(`Version mismatch against tag v${expected}: plugin.json=${pVer}, sidecar=${sVer}, index.mjs=${iVer}`);
+              process.exit(1);
+            }
+            JSON.parse(fs.readFileSync("mcp_config.json", "utf8"));
+            JSON.parse(fs.readFileSync("sidecars/open_swarm_board/sidecar.json", "utf8"));
+            console.log(`Verified 3-manifest parity: v${expected}`);
+          '
+          for f in server/*.mjs sidecars/open_swarm_board/main.mjs scripts/*.mjs; do
+            node --check "$f"
+          done
+
+      - name: Package open-swarm-<tag>.zip and SHA-256
+        id: pkg
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          EXPECTED_VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          STAGE_DIR="${RUNNER_TEMP}/pkg/open-swarm"
+          VERIFY_DIR="${RUNNER_TEMP}/verify"
+          ZIP_NAME="open-swarm-${TAG}.zip"
+          ZIP_PATH="${RUNNER_TEMP}/${ZIP_NAME}"
+          SHA_PATH="${ZIP_PATH}.sha256"
+
+          rm -rf "${RUNNER_TEMP}/pkg" "${VERIFY_DIR}" "${ZIP_PATH}" "${SHA_PATH}"
+          mkdir -p "${STAGE_DIR}" "${VERIFY_DIR}"
+
+          for item in LICENSE README.md SECURITY.md plugin.json mcp_config.json assets skills server sidecars scripts; do
+            if [ -e "$item" ]; then
+              cp -R "$item" "${STAGE_DIR}/"
+            fi
+          done
+
+          (cd "${RUNNER_TEMP}/pkg" && zip -qr -9 "${ZIP_PATH}" open-swarm)
+          (cd "${RUNNER_TEMP}" && sha256sum "${ZIP_NAME}" > "${SHA_PATH}")
+
+          # Smoke-test extraction structure for drag-and-drop install
+          unzip -q "${ZIP_PATH}" -d "${VERIFY_DIR}"
+          test -f "${VERIFY_DIR}/open-swarm/plugin.json"
+          test -f "${VERIFY_DIR}/open-swarm/mcp_config.json"
+          test -f "${VERIFY_DIR}/open-swarm/server/index.mjs"
+          test -f "${VERIFY_DIR}/open-swarm/sidecars/open_swarm_board/main.mjs"
+          test ! -e "${VERIFY_DIR}/open-swarm/.github"
+          test ! -e "${VERIFY_DIR}/open-swarm/.gitignore"
+
+          SHA_VAL="$(awk '{print $1}' "${SHA_PATH}")"
+          echo "zip_name=${ZIP_NAME}" >> "$GITHUB_OUTPUT"
+          echo "zip_path=${ZIP_PATH}" >> "$GITHUB_OUTPUT"
+          echo "sha_path=${SHA_PATH}" >> "$GITHUB_OUTPUT"
+          echo "sha256=${SHA_VAL}" >> "$GITHUB_OUTPUT"
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          ZIP_NAME: ${{ steps.pkg.outputs.zip_name }}
+          ZIP_PATH: ${{ steps.pkg.outputs.zip_path }}
+          SHA_PATH: ${{ steps.pkg.outputs.sha_path }}
+          SHA_VAL: ${{ steps.pkg.outputs.sha256 }}
+        run: |
+          NOTES_FILE="${RUNNER_TEMP}/release-notes.md"
+          cat <<EOF > "${NOTES_FILE}"
+          ## 快速安装（解压即拖放） / Quick Drag-and-Drop Install
+
+          1. 下载下方附件 **\`${ZIP_NAME}\`** 并解压，得到 **\`open-swarm\`** 文件夹。
+             Download **\`${ZIP_NAME}\`** below and extract it to get the **\`open-swarm\`** folder.
+          2. 将 **\`open-swarm\`** 文件夹直接拖放（复制）到 Antigravity 插件目录：
+             Drag and drop the **\`open-swarm\`** folder into your Antigravity plugins directory:
+             - **Windows**: \`%USERPROFILE%\\.gemini\\config\\plugins\\\`（直接粘贴到资源管理器地址栏回车）
+             - **macOS / Linux / WSL**: \`~/.gemini/config/plugins/\`
+             - *(CLI)*: \`agy plugin install ${ZIP_NAME}\`
+          3. 在 Antigravity **Customizations -> Plugins** 中启用 **Open Swarm**，在对话中输入 \`/open-swarm <task>\` 即可开始编排蜂群。
+
+          ### Checksum (\`SHA-256\`)
+
+          \`\`\`text
+          ${SHA_VAL}  ${ZIP_NAME}
+          \`\`\`
+          EOF
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists; updating assets (--clobber)..."
+            gh release upload "${TAG}" "${ZIP_PATH}" "${SHA_PATH}" --clobber
+          else
+            echo "Creating Release ${TAG}..."
+            gh release create "${TAG}" "${ZIP_PATH}" "${SHA_PATH}" \
+              --verify-tag \
+              --title "Open Swarm ${TAG}" \
+              --notes-file "${NOTES_FILE}" \
+              --generate-notes
+          fi
